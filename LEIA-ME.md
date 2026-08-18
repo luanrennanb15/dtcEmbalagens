@@ -166,3 +166,176 @@ Ao publicar, atualize a URL nas meta tags do `index.html` (`canonical` e
 local recém-aberta, o perfil no Google costuma trazer mais contato nos primeiros
 meses do que o site sozinho — e o site serve justamente para dar credibilidade a
 quem clicar de lá.
+
+---
+
+# Próximas atualizações
+
+Nada aqui está construído. É o plano, com as decisões já discutidas registradas
+para não precisar redescobrir tudo depois.
+
+## 1. Publicar num subdomínio gratuito
+
+Primeiro passo, e o mais simples. O site vai ao ar num subdomínio gratuito da
+própria hospedagem — `dtc-embalagens.netlify.app`, `dtcembalagens.vercel.app` ou
+`luanrennanb15.github.io/dtcEmbalagens`. Não custa nada e já serve para
+apresentar ao cliente e circular no Instagram.
+
+O Netlify costuma dar o endereço mais apresentável, porque não carrega o nome de
+usuário nem o nome do repositório no meio. Quando fizer sentido registrar
+`dtcembalagens.com.br`, o domínio próprio é só apontado para a mesma hospedagem
+— o site não muda em nada.
+
+Lembre de tirar o `noindex` do `index.html` quando sair da fase de demonstração,
+senão o Google nunca vai indexar.
+
+## 2. Área do dono: cadastro de fornecedores e comparativo de preços
+
+Uma área privada, de acesso exclusivo do dono, onde ele cadastra os fornecedores
+com os produtos que cada um oferece e os respectivos valores. Ao buscar um item,
+o sistema mostra um ranking em cascata dos fornecedores que têm aquele item, do
+mais barato ao mais caro, indicando quanto cada um está acima do melhor preço.
+Verde no mais barato, vermelho no mais caro.
+
+O objetivo é substituir o que hoje é feito abrindo conversas de WhatsApp e
+comparando de cabeça.
+
+### Isto é outro sistema, não uma página deste site
+
+Importante não confundir. Este site é estático: arquivos iguais para todo mundo,
+sem servidor e sem banco. A área do dono precisa de banco de dados, login e um
+servidor no meio. É outra aplicação, que só compartilha a marca.
+
+E não pode ser uma página escondida daqui. Página não listada é página pública
+que ainda não foi encontrada, e senha conferida no JavaScript não protege nada —
+qualquer pessoa abre o código e lê. Tabela de preço de fornecedor é exatamente o
+que um concorrente gostaria de ver, então isso exige login de verdade, no
+servidor.
+
+### Como os dados se organizam
+
+São três cadastros: **fornecedor**, **produto** e a ligação entre os dois, que
+vale a pena chamar de **oferta**.
+
+O ponto que engana: o preço não pertence ao produto nem ao fornecedor. O mesmo
+copo custa um valor num fornecedor e outro noutro; e o fornecedor não tem "um
+preço", tem um preço para cada item. O preço pertence ao encontro dos dois — por
+isso a oferta existe como cadastro próprio, guardando preço, data da última
+alteração e uma observação livre.
+
+Essa observação parece dispensável e não é. É onde cabe "só entrega acima de 10
+caixas" ou "atrasou duas vezes" — o que impede a tela de virar uma máquina que
+só olha número.
+
+### O que faz dois itens serem o mesmo item
+
+Esta é a decisão central, e é dela que tudo depende.
+
+A comparação só acontece entre itens idênticos. Sacola 30x45 e sacola 40x45 são
+produtos diferentes e nunca se comparam entre si. Isso simplifica muito a lógica
+— basta agrupar por item e ordenar por preço, sem conversão de unidade.
+
+Mas transfere todo o peso para a identidade do item. Se o produto for
+identificado por um nome digitado, quebra na primeira semana: alguém cadastra
+"Sacola 30x45", depois "sacola 30x45", depois "Sacola 30X45 branca". Para uma
+pessoa é o mesmo item; para o sistema são três, cada um com um fornecedor só, e
+o comparativo fica vazio sem dar erro nenhum.
+
+Por isso o item não deve ter nome digitado como identidade. Ele é composto de
+campos separados — tipo, medida, cor e embalagem — e são esses campos que
+definem se duas ofertas comparam. O nome que aparece na tela é montado a partir
+deles. Na prática: **listas de escolha no cadastro, nunca caixa de texto livre.**
+
+O preço dessa regra é que, se um fornecedor vende a 30x45 em pacote de 5 kg e
+outro em pacote de 3 kg, o sistema fica calado — são itens diferentes pela
+regra. É justamente o caso em que se queria uma resposta. É um bom negócio por
+enquanto, porque silêncio não engana ninguém, e é reversível depois. Só guarde a
+quantidade da embalagem desde o começo, mesmo sem usar, senão a correção futura
+exige recadastrar tudo.
+
+### Detalhes do comparativo
+
+A referência é sempre o mais barato: cada linha mostra quanto custa escolher
+aquele fornecedor em vez do melhor. Mostre reais e porcentagem juntos, porque
+cada um esconde o que o outro revela — R$ 3,00 é pouco sobre R$ 200 e é muito
+sobre R$ 20.
+
+Item com um fornecedor só não recebe cor. Ele não é "o mais barato", não há com
+quem comparar, e pintar de verde seria mentira.
+
+Com apenas dois fornecedores, um sempre seria verde e o outro sempre vermelho,
+mesmo numa diferença de 2% — o que passa uma mensagem errada. Vale um limite:
+só pinta de vermelho acima de uns 5% de diferença; abaixo disso, os dois ficam
+neutros e a leitura correta aparece, que é "estão empatados, decida por prazo ou
+atendimento".
+
+A cor nunca deve ser o único sinal, porque cerca de 8% dos homens não distinguem
+vermelho de verde. Como a lista já vem ordenada por preço, a posição carrega a
+informação sozinha; a cor e o texto só reforçam.
+
+### O que realmente vai matar este sistema
+
+Não é dificuldade técnica. É desatualização.
+
+Se os preços forem cadastrados com empolgação no primeiro mês e depois ninguém
+atualizar, em noventa dias o sistema não fica só inútil: fica prejudicial. Vai
+mostrar verde num fornecedor que subiu 20% e a compra vai ser feita errada, com
+confiança.
+
+A defesa não é técnica, é de design: **o sistema tem que admitir quando não
+sabe.** A data da última atualização aparece em toda linha, sempre. Passando de
+30 ou 60 dias, aquele preço aparece apagado e avisando "atualizado há 4 meses".
+Um sistema que mostra a própria incerteza é muito mais útil do que um que finge
+certeza.
+
+### Histórico de preço
+
+Decidido que não haverá histórico: preço novo substitui o antigo.
+
+Meio-termo que custa quase nada e vale a pena: guardar na própria oferta dois
+campos a mais, `preço anterior` e `data da alteração`. Sem tabela nova, sem
+consulta complicada, e o sistema passa a conseguir mostrar "R$ 135,00 — subiu 5%
+desde 12/06", que muda o tom de uma negociação.
+
+O motivo de insistir é que esta é a única decisão irreversível da lista. Código
+se reescreve; preço apagado não volta.
+
+### Escopo da primeira versão
+
+Cadastrar fornecedor, cadastrar oferta, buscar item, ver o ranking. Só isso.
+
+Vai aparecer a tentação de registrar pedido, controlar estoque, emitir ordem de
+compra. Cada uma é razoável e juntas nunca terminam. Terminando a primeira
+versão pequena, ela passa a ser usada — e crescer em cima de algo vivo é bem
+mais fácil que terminar algo que nunca funcionou.
+
+### Como fazer de graça
+
+Supabase no plano gratuito é a opção mais equilibrada: Postgres de verdade,
+login já pronto, 500 MB de banco. A pegadinha é que projetos gratuitos pausam
+depois de 7 dias sem uso — e como esse sistema só é aberto na hora de comprar,
+ele estaria fora do ar justamente quando fosse necessário. Contorna-se com um
+ping semanal agendado de graça (UptimeRobot, cron-job.org), mas é contorno, não
+solução.
+
+Firebase não pausa, porém é NoSQL, e o problema aqui é o exemplo de manual de
+banco relacional. Neon é Postgres e religa sozinho, mas não traz login pronto.
+Para a tela em si, Netlify, Vercel ou GitHub Pages resolvem de graça.
+
+Com tudo custando zero, o critério de escolha deixa de ser preço e passa a ser
+**quanto custa sair depois**. Postgres é formato padrão: exporta e leva para
+qualquer lugar. Banco proprietário significa que migrar é reescrever. E vale
+lembrar que plano gratuito encolhe — o Firebase tirou o Cloud Storage do plano
+gratuito em fevereiro de 2026. Por isso, backup automático do banco desde o
+primeiro dia: "grátis" e "garantido" nunca foram a mesma coisa.
+
+### Antes de programar qualquer coisa
+
+Para dois ou três fornecedores, uma planilha bem-feita entrega quase o mesmo
+resultado numa tarde. Se o objetivo for resolver o problema do dono o quanto
+antes, comece por ela.
+
+Construir o sistema se justifica pelo aprendizado — e é um ótimo projeto para
+isso, porque é pequeno, não move dinheiro, não afeta cliente se der errado, e
+ainda assim encosta em banco de dados, relacionamento entre tabelas, login,
+permissão, busca e uma regra de negócio com sutileza real.
